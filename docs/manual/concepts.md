@@ -43,6 +43,12 @@ Each byte on the tape is drawn in the colour of how it is known:
 Green and cyan are facts. Yellow and magenta are guesses: yours and the
 model's.
 
+Bytes outside printable ASCII draw as Control Pictures (`␀` … `␟`, `␡`), and
+0x80-0xFF as one dot, `·`. `ctrl+k`, then "byte glyphs", switches to CP437: a
+glyph for every byte, `☺` for 0x01 and `¤` for 0xFF, drawn dim. In that mode a
+hole is `◌`, because CP437 draws byte 0xB0 as `░`. `TOEKNIFE_GLYPHS=cp437`
+starts the tool in CP437.
+
 ## The screen
 
 ![The main screen](shots/A/01-open.svg)

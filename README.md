@@ -122,7 +122,14 @@ a model suggested. Red is a question. Four different kinds of claim, and they
 never share a colour.
 
 Non-printable bytes render as Unicode Control Pictures (`␀␁␂…`, `␡`) so every
-byte occupies exactly one cell and still says what it is.
+byte occupies exactly one cell and still says what it is. Bytes 0x80-0xFF are
+one dot, `·`.
+
+For a glyph per byte, switch to code page 437, the IBM PC's character set:
+`ctrl+k`, then "byte glyphs". `0x01` is `☺`, `0xB0` is `░`, `0xFF` is `¤`, and
+every byte outside printable ASCII is drawn dim so a `♥` reads as a byte. CP437
+has `░` and `▒` of its own, so in that mode a hole is `◌` and an unassigned
+literal `◍`. Run with `TOEKNIFE_GLYPHS=cp437` to start in it.
 
 ### Keys
 

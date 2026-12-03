@@ -13,7 +13,7 @@ from textual.widgets.option_list import Option
 
 from ..predict.solver import (DICTIONARY_FLOOR, confidence_text,
                               measured_text, pct)
-from .render import glyph
+from .render import GLYPHS, glyph, unknown_glyph
 
 # Rungs for the confidence dial.  Even steps are wrong here: everything that
 # separates a useful threshold from a useless one is crushed up against 1.0, and
@@ -328,8 +328,12 @@ class SolverScreen(ModalScreen[object]):
                 out.append(f"[{_show(proposal.value).strip(chr(39))}]")
                 continue
             v = tape.value_at(p)
-            out.append(chr(v) if v is not None and 0x20 <= v < 0x7F
-                       else ("·" if v is not None else "░"))
+            if v is None:
+                out.append(unknown_glyph())
+            elif GLYPHS["mode"] == "cp437" or 0x20 <= v < 0x7F:
+                out.append(glyph(v))
+            else:
+                out.append("·")
         return "".join(out)
 
     def _selected(self):
@@ -495,6 +499,11 @@ MISMATCH, or crc ? while holes remain.
   ctrl+t            table statistics for the block under the cursor
   escape            back to the tape
 
+Bytes outside printable ASCII draw as Control Pictures (␀ ␁ … ␡) and
+one dot for 0x80-0xFF.  ctrl+k, then "byte glyphs", switches to
+CP437: a glyph for every byte, drawn dim.  TOEKNIFE_GLYPHS=cp437
+starts in CP437.
+
 f2 picks where a headerless fragment starts, decoding with assumed
 tables.  f3 finds a block header further on, after which every
 block brings its own table.  On a capture that starts mid-stream, f3
@@ -524,6 +533,9 @@ away.
   [magenta b]magenta[/]  filled by a model, or implied by a model fill
   [red d]red ░[/]    unknown and fillable
   [grey42]grey ░[/]   window space no back-reference reaches
+
+In CP437 mode a hole is ◌ and an unassigned literal ◍, since CP437
+draws bytes 0xB0 and 0xB1 as ░ and ▒.
 
 Green and cyan are facts.  Yellow and magenta are guesses: yours, and
 a model's.  Red is open.

@@ -301,6 +301,7 @@ class ToeKnifeApp(App):
         ("Navigate", "previous back-reference", "prev_match", "ctrl+p"),
         ("Navigate", "show / hide the blocks pane", "toggle_blocks", "f6"),
         ("Navigate", "move into the blocks pane", "focus_blocks", "ctrl+b"),
+        ("View", "byte glyphs: plain / CP437", "toggle_glyphs", ""),
         ("Model", "choose, load, train or save a model", "corpus", "f5"),
         ("Model", "review the model's proposals", "solver_panel", "f4"),
         ("Model", "train a byte model (slow, detaches)", "train", ""),
@@ -827,6 +828,17 @@ class ToeKnifeApp(App):
     def action_toggle_blocks(self) -> None:
         pane = self.query_one(BlocksPane)
         pane.display = not pane.display
+
+    def action_toggle_glyphs(self) -> None:
+        """Switch how bytes outside printable ASCII are drawn: plain (Control
+        Pictures, one dot for 0x80-0xFF) or CP437 (a glyph for every byte)."""
+        from .render import GLYPHS, set_glyphs
+        cp437 = GLYPHS["mode"] != "cp437"
+        set_glyphs("cp437" if cp437 else "plain")
+        self.refresh_all(rebuild_blocks=False)
+        self.update_status("byte glyphs: CP437, one per byte; holes are ◌"
+                           if cp437 else
+                           "byte glyphs: plain; holes are ░")
 
     def action_focus_blocks(self) -> None:
         """Move to the block list, already sitting on the current block."""

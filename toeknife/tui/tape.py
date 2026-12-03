@@ -19,9 +19,9 @@ from textual.strip import Strip
 
 from ..core.tape import UNKNOWN
 from .render import (
-    STYLE_CURSOR, STYLE_DIM, STYLE_EOB, STYLE_GUTTER, STYLE_GUTTER_CUR,
-    STYLE_LIT_TICK, STYLE_MATCH, STYLE_MATCH_SEL, STYLE_PRE, STYLE_SOURCE,
-    STYLES, UNASSIGNED_GLYPH, glyph, match_label,
+    STYLE_CURSOR, STYLE_DIM, STYLE_EOB, STYLE_FAINT, STYLE_GUTTER,
+    STYLE_GUTTER_CUR, STYLE_LIT_TICK, STYLE_MATCH, STYLE_MATCH_SEL, STYLE_PRE, STYLE_SOURCE,
+    GLYPHS, STYLES, glyph, is_text, match_label, unassigned_glyph,
 )
 
 GUTTER = 8
@@ -239,19 +239,22 @@ class TapeView(ScrollView):
         cursor_row = self.row_of(self.cursor) == self.row_of(start)
         segs = [self._gutter(start, cursor_row)]
         src = self._source_range
+        cp437 = GLYPHS["mode"] == "cp437"
         for i in range(count):
             p = start + i
             v = tape.value_at(p)
             style = STYLES[tape.prov_at(p)]
             if v is None and p not in self._hole_positions:
                 style = STYLE_PRE
+            elif cp437 and v is not None and not is_text(v):
+                style = style + STYLE_FAINT
             if src is not None and p in src:
                 style = style + STYLE_SOURCE
             if p == self.cursor:
                 style = style + STYLE_CURSOR
             ch = glyph(v)
             if v is None and p in self._code_positions:
-                ch = UNASSIGNED_GLYPH
+                ch = unassigned_glyph()
             segs.append(Segment(ch, style))
         return segs
 

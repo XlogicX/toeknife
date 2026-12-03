@@ -238,6 +238,31 @@ async def test_every_row_renders_without_error():
 
 
 @pytest.mark.asyncio
+async def test_ctrl_k_switches_byte_glyphs_between_plain_and_cp437():
+    """The same 0x01 byte is ␁ in plain mode and ☺ in CP437, and holes move
+    from ░ to ◌ because CP437 has a ░ of its own."""
+    from toeknife.tui import render
+    app = make_app()
+    app.session.set_guess(-3, 0x01)
+    drawn = lambda: "".join(seg.text for y in range(tape.virtual_size.height)
+                            for seg in tape.render_line(y))
+    try:
+        async with app.run_test(size=(120, 30)) as pilot:
+            tape = app.query_one(TapeView)
+            assert "␁" in drawn() and "░" in drawn()
+            app.action_toggle_glyphs()
+            await pilot.pause()
+            assert render.GLYPHS["mode"] == "cp437"
+            assert "☺" in drawn() and "◌" in drawn() and "␁" not in drawn()
+            assert "CP437" in status_of(app)
+            app.action_toggle_glyphs()
+            await pilot.pause()
+            assert "␁" in drawn() and "☺" not in drawn()
+    finally:
+        render.set_glyphs("plain")
+
+
+@pytest.mark.asyncio
 async def test_hex_fill_sets_a_non_printable_byte():
     app = make_app()
     async with app.run_test() as pilot:

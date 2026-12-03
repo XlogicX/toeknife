@@ -7,6 +7,8 @@ operator typed are hypotheses.  They must never look alike.
 """
 from __future__ import annotations
 
+import os
+
 from rich.style import Style
 
 from ..core.tape import (BORROWED, COPY, GAPPED, GUESS, GUESS_PROP, LITERAL,
@@ -25,10 +27,57 @@ HIGH_GLYPH = "·"
 # block at once.
 UNASSIGNED_GLYPH = "▒"
 
+# Code page 437, the IBM PC's character set and the VGA BIOS text-mode font:
+# every byte gets a visible glyph of its own. Python's cp437 codec turns
+# 0x01-0x1F and 0x7F into control characters, so those come from the glyphs
+# the PC actually drew. Two bytes CP437 draws as nothing get a mark instead:
+# 0x00 is ␀, and 0xFF (a non-breaking space in CP437) is ¤, which CP437 does
+# not otherwise have. 0x20 stays a space; it is one.
+_LOW = "␀☺☻♥♦♣♠•◘○◙♂♀♪♫☼►◄↕‼¶§▬↨↑↓→←∟↔▲▼"
+CP437 = (list(_LOW) + [chr(c) for c in range(0x20, 0x7F)] + ["⌂"] +
+         list(bytes(range(0x80, 0xFF)).decode("cp437")) + ["¤"])
+assert len(CP437) == 256
+
+# CP437 has ░ and ▒ (0xB0, 0xB1), so in that mode a known byte could wear a
+# hole's shape. Holes and unassigned literals switch to glyphs CP437 does not
+# contain.
+CP437_UNKNOWN_GLYPH = "◌"
+CP437_UNASSIGNED_GLYPH = "◍"
+
+# "plain": printable ASCII, Control Pictures for 0x00-0x1F and ␡, one dot for
+# every byte above 0x7F. "cp437": a glyph per byte. TOEKNIFE_GLYPHS=cp437 picks
+# it at start; ctrl+k switches at runtime.
+GLYPHS = {"mode": "cp437"
+          if os.environ.get("TOEKNIFE_GLYPHS", "").lower() == "cp437"
+          else "plain"}
+
+
+def set_glyphs(mode: str) -> None:
+    if mode not in ("plain", "cp437"):
+        raise ValueError(f"unknown glyph mode {mode!r}")
+    GLYPHS["mode"] = mode
+
+
+def unknown_glyph() -> str:
+    return CP437_UNKNOWN_GLYPH if GLYPHS["mode"] == "cp437" else UNKNOWN_GLYPH
+
+
+def unassigned_glyph() -> str:
+    return (CP437_UNASSIGNED_GLYPH if GLYPHS["mode"] == "cp437"
+            else UNASSIGNED_GLYPH)
+
+
+def is_text(value: int) -> bool:
+    """Printable ASCII. In CP437 mode every other byte is drawn dim, so a
+    glyph like ☺ reads as a byte and not as a character in the data."""
+    return 0x20 <= value < 0x7F
+
 
 def glyph(value: int | None) -> str:
     if value is None:
-        return UNKNOWN_GLYPH
+        return unknown_glyph()
+    if GLYPHS["mode"] == "cp437":
+        return CP437[value]
     if 0x20 <= value < 0x7F:
         return chr(value)
     if value < 0x20:
@@ -65,6 +114,9 @@ STYLE_EOB = Style(color="magenta", bold=True)
 STYLE_GUTTER = Style(color="grey42")
 STYLE_GUTTER_CUR = Style(color="white", bold=True)
 STYLE_DIM = Style(color="grey42")
+# Dim, keeping the colour: a non-ASCII byte in CP437 mode is still a fact or a
+# guess, and its colour has to keep saying which.
+STYLE_FAINT = Style(dim=True)
 STYLE_PRE = Style(color="grey37")               # the pre-fragment window region
 
 LEGEND = [

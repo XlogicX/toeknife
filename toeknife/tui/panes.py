@@ -11,6 +11,7 @@ from ..core.bitreader import bit_string
 from ..core.events import BitField, BlockInfo, Symbol
 from ..core.tables import BTYPE_STORED, DISTANCE_BASE, LENGTH_BASE
 from ..predict.solver import confidence_text, measured_text
+from .render import GLYPHS, glyph
 
 
 class StatsLink:
@@ -398,7 +399,8 @@ class BitsPane(VerticalScroll):
                          style="grey42")
                 self._append_suggestion(t)
         else:
-            ch = chr(v) if 0x20 <= v < 0x7F else ""
+            ch = (glyph(v) if GLYPHS["mode"] == "cp437"
+                  else chr(v) if 0x20 <= v < 0x7F else "")
             t.append(f"value: 0x{v:02x}  {v:>3}  {ch}\n", style="white")
             t.append(f"bits:  {v:08b}\n", style="yellow")
             owner = self.session.guess_owner(pos)
